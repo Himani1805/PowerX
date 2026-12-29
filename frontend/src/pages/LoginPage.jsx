@@ -6,6 +6,12 @@ import { useLoginMutation } from '../features/auth/authApiSlice';
 import { toast } from 'react-toastify';
 import { LogIn, Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
 
+const DEMO_ACCOUNTS = [
+    { role: 'Admin', email: 'admin@crm.com', password: 'admin123' },
+    { role: 'Manager', email: 'manager@crm.com', password: 'manager123' },
+    { role: 'Sales', email: 'sales@crm.com', password: 'sales123' },
+];
+
 const LoginPage = () => {
     // Form state management
     const [email, setEmail] = useState('');
@@ -30,12 +36,21 @@ const LoginPage = () => {
     }, [token, navigate]);
 
     // Handle form submission
-    const handleSubmit = async (e) => {
+    const handleSubmit = (e) => {
         e.preventDefault();
+        signIn({ email, password });
+    };
 
+    const handleDemoLogin = (account) => {
+        setEmail(account.email);
+        setPassword(account.password);
+        signIn({ email: account.email, password: account.password });
+    };
+
+    const signIn = async (credentials) => {
         try {
             // Call the login API
-            const userData = await login({ email, password }).unwrap();
+            const userData = await login(credentials).unwrap();
 
             // Save user credentials to Redux store
             dispatch(setCredentials({ ...userData, user: userData.user }));
@@ -201,6 +216,23 @@ const LoginPage = () => {
                             )}
                         </div>
                     </form>
+
+                    <div className="mt-6 rounded-xl bg-blue-50 border border-blue-100 p-4">
+                        <p className="text-sm font-semibold text-gray-700 text-center mb-3">Try a demo account</p>
+                        <div className="flex flex-wrap justify-center gap-2">
+                            {DEMO_ACCOUNTS.map((account) => (
+                                <button
+                                    key={account.email}
+                                    type="button"
+                                    disabled={isLoading}
+                                    onClick={() => handleDemoLogin(account)}
+                                    className="px-3 py-1.5 text-sm font-semibold text-blue-700 bg-white border border-blue-300 rounded-lg hover:bg-blue-600 hover:text-white transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                                >
+                                    {account.role}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
 
                     {/* Sign up link for new users */}
                     <div className="mt-8 text-center">
