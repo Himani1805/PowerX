@@ -91,7 +91,7 @@ const ResetPasswordPage = () => {
                             </label>
                             <div className="relative">
                                 {/* Lock icon - changes color on focus */}
-                                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                <div className="absolute inset-y-0 left-0 z-10 pl-3 flex items-center pointer-events-none">
                                     <Lock className="h-5 w-5 text-gray-400 group-focus-within:text-violet-500 transition-colors" />
                                 </div>
 
@@ -105,7 +105,7 @@ const ResetPasswordPage = () => {
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     placeholder="Enter new password (min 6 characters)"
-                                    className="block w-full pl-12 pr-12 py-3 border border-gray-300 rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all duration-200 bg-white/50 backdrop-blur-sm"
+                                    className="block w-full pl-11 pr-12 py-3 border border-gray-300 rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all duration-200 bg-white/50 backdrop-blur-sm"
                                     disabled={isLoading}
                                 />
 
@@ -134,7 +134,7 @@ const ResetPasswordPage = () => {
                             </label>
                             <div className="relative">
                                 {/* Lock icon */}
-                                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                <div className="absolute inset-y-0 left-0 z-10 pl-3 flex items-center pointer-events-none">
                                     <Lock className="h-5 w-5 text-gray-400 group-focus-within:text-violet-500 transition-colors" />
                                 </div>
 
@@ -147,7 +147,7 @@ const ResetPasswordPage = () => {
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                     placeholder="Re-enter your password"
-                                    className="block w-full pl-12 pr-12 py-3 border border-gray-300 rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all duration-200 bg-white/50 backdrop-blur-sm"
+                                    className="block w-full pl-11 pr-12 py-3 border border-gray-300 rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all duration-200 bg-white/50 backdrop-blur-sm"
                                     disabled={isLoading}
                                 />
 

@@ -1,5 +1,4 @@
 import prisma from '../utils/prisma.js';
-import AppError from '../utils/AppError.js';
 
 /**
  * @desc Get lead counts grouped by status (NEW, CONTACTED, QUALIFIED, LOST, WON)
@@ -38,8 +37,7 @@ export const getLeadsByStatus = async (req, res, next) => {
       data: formattedData,
     });
   } catch (error) {
-    // Use AppError to ensure robust error handling
-    next(new AppError('Failed to retrieve leads by status. ' + error.message, 500));
+    next(error);
   }
 };
 
@@ -90,7 +88,6 @@ export const getLeadsByOwner = async (req, res, next) => {
       data: formattedData,
     });
   } catch (error) {
-    // Use AppError to ensure robust error handling
-    next(new AppError('Failed to retrieve leads by owner. ' + error.message, 500));
+    next(error);
   }
 };

@@ -1,26 +1,17 @@
 {
   "name": "crm-backend",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "src/index.js",
   "type": "module",
   "scripts": {
-    "test": "jest --verbose --detectOpenHandles",
+    "test": "node --test src/tests/auth.test.js",
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
-    "build": "prisma migrate deploy && prisma generate",
+    "build": "prisma generate",
+    "postinstall": "prisma generate",
+    "seed": "node prisma/seed.js",
     "test:email": "node scripts/test-email.js",
-    "prisma:generate": "dotenv -e .env -- prisma generate",
-    "prisma:migrate": "dotenv -e .env -- prisma migrate dev"
-  },
-  "jest": {
-    "testEnvironment": "node",
-    "moduleFileExtensions": [
-      "js",
-      "json"
-    ],
-    "testMatch": [
-      "**/src/tests/**/*.test.js"
-    ]
+    "prisma:generate": "prisma generate"
   },
   "keywords": [],
   "author": "",
@@ -38,12 +29,12 @@
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.1",
     "nodemailer": "^7.0.10",
+    "prisma": "^6.19.0",
     "socket.io": "^4.8.1"
   },
   "devDependencies": {
     "dotenv-cli": "^11.0.0",
-    "nodemon": "^3.1.11",
-    "prisma": "^6.19.0"
+    "nodemon": "^3.1.11"
   },
   "prisma": {
     "seed": "node prisma/seed.js"

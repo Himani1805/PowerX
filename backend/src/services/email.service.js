@@ -1,7 +1,13 @@
+import 'dotenv/config';
 import nodemailer from 'nodemailer';
+
+const isEmailConfigured = Boolean(process.env.EMAIL_HOST && process.env.EMAIL_USER && process.env.EMAIL_PASS);
 
 // Configure Nodemailer transport
 const transporter = nodemailer.createTransport({
+  connectionTimeout: 10000,
+  greetingTimeout: 10000,
+  socketTimeout: 15000,
   // Use environment variables
   host: process.env.EMAIL_HOST,
   port: process.env.EMAIL_PORT, // typically 465 or 587
@@ -24,6 +30,7 @@ const transporter = nodemailer.createTransport({
  * @param {string} userName - Name of the user who made the update
  */
 export const sendLeadStatusUpdateEmail = async (recipientEmail, leadName, newStatus, userName) => {
+  if (!isEmailConfigured || /@example\.(com|org|net)$/i.test(recipientEmail)) return;
   try {
     // Build dynamic email content with newStatus and userName
     const mailOptions = {
@@ -69,6 +76,10 @@ export const sendLeadStatusUpdateEmail = async (recipientEmail, leadName, newSta
  * @param {string} resetUrl 
  */
 export const sendPasswordResetEmail = async (recipientEmail, resetUrl) => {
+    if (!isEmailConfigured) {
+        console.error('Email is not configured; password reset email was not sent.');
+        return false;
+    }
     try {
         const mailOptions = {
             from: `CRM System <${process.env.EMAIL_USER}>`,
@@ -86,8 +97,9 @@ export const sendPasswordResetEmail = async (recipientEmail, resetUrl) => {
         };
         await transporter.sendMail(mailOptions);
         console.log(`✅ Password reset email sent to ${recipientEmail}`);
+        return true;
     } catch (error) {
-        console.error(`❌ Failed to send password reset email to ${recipientEmail}`, error);
-        console.log(`Fallback: Reset URL is ${resetUrl}`);
+        console.error(`❌ Failed to send password reset email to ${recipientEmail}:`, error.message);
+        return false;
     }
 };

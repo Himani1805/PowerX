@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
@@ -48,22 +48,22 @@ const EditLeadPage = () => {
     });
 
     // Populate form with lead data when it loads
-    useEffect(() => {
-        // Handle different API response structures
-        const lead = data?.data?.lead || data?.data;
+    const [loadedData, setLoadedData] = useState(null);
+    // Handle different API response structures
+    const lead = data?.data?.lead || data?.data;
 
-        if (lead) {
-            const { firstName, lastName, email, phone, organization, status } = lead;
-            setFormData({
-                firstName: firstName || '',
-                lastName: lastName || '',
-                email: email || '',
-                phone: phone || '',
-                organization: organization || '',
-                status: status || 'NEW'
-            });
-        }
-    }, [data]);
+    if (lead && data !== loadedData) {
+        const { firstName, lastName, email, phone, organization, status } = lead;
+        setLoadedData(data);
+        setFormData({
+            firstName: firstName || '',
+            lastName: lastName || '',
+            email: email || '',
+            phone: phone || '',
+            organization: organization || '',
+            status: status || 'NEW'
+        });
+    }
 
     // Handle input field changes
     const handleChange = (e) => {
@@ -113,6 +113,19 @@ const EditLeadPage = () => {
                 <div className="flex flex-col items-center space-y-4">
                     <Loader2 className="w-12 h-12 text-indigo-600 animate-spin" />
                     <p className="text-slate-600 font-medium">Loading lead details...</p>
+                </div>
+            </div>
+        );
+    }
+
+    if (!data?.data) {
+        return (
+            <div className="flex h-96 items-center justify-center">
+                <div className="text-center">
+                    <p className="text-slate-600 font-medium">Lead not found</p>
+                    <button onClick={() => navigate('/leads')} className="mt-4 text-indigo-600 hover:underline">
+                        Back to Leads
+                    </button>
                 </div>
             </div>
         );

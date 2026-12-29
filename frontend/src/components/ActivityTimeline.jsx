@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toast } from 'react-toastify';
 import {
     useGetActivitiesQuery,
     useCreateActivityMutation
@@ -17,7 +18,7 @@ const ActivityTimeline = ({ leadId }) => {
     const [type, setType] = useState('NOTE');
     const [content, setContent] = useState('');
 
-    const { data, isLoading, isError } = useGetActivitiesQuery(leadId);
+    const { data, isLoading } = useGetActivitiesQuery(leadId);
     const [createActivity, { isLoading: isCreating }] = useCreateActivityMutation();
 
     const activities = data?.data?.activities || [];
@@ -31,7 +32,7 @@ const ActivityTimeline = ({ leadId }) => {
             setContent('');
             setType('NOTE');
         } catch (err) {
-            console.error('Failed to add activity:', err);
+            toast.error(err.data?.message || 'Failed to add activity');
         }
     };
 
@@ -147,6 +148,7 @@ const ActivityTimeline = ({ leadId }) => {
                         />
                         <button
                             type="submit"
+                            aria-label="Add activity"
                             disabled={isCreating || !content.trim()}
                             className="absolute bottom-2 right-2 p-1.5 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
                         >

@@ -40,8 +40,14 @@ const AnalyticsPage = () => {
 
   const {
     data: ownerData,
-    isLoading: ownerLoading
+    isLoading: ownerLoading,
+    refetch: refetchOwner
   } = useGetLeadOwnerStatsQuery();
+
+  const refreshAll = () => {
+    refetchStatus();
+    refetchOwner();
+  };
 
   // Extract data from API responses
   const statsByStatus = statusData?.data || [];
@@ -89,7 +95,7 @@ const AnalyticsPage = () => {
       <div className="p-8 text-center bg-red-50 border-2 border-red-200 rounded-2xl">
         <p className="text-red-700 font-semibold mb-4">Failed to load analytics data</p>
         <button
-          onClick={refetchStatus}
+          onClick={refreshAll}
           className="inline-flex items-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl transition-all font-medium"
         >
           <RefreshCw size={16} className="mr-2" />
@@ -112,7 +118,7 @@ const AnalyticsPage = () => {
 
         {/* Refresh button */}
         <button
-          onClick={refetchStatus}
+          onClick={refreshAll}
           className="flex items-center px-4 py-2.5 bg-white border-2 border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-indigo-600 hover:border-indigo-200 transition-all font-medium shadow-sm"
           title="Refresh Data"
         >

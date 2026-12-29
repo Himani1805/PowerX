@@ -26,13 +26,13 @@ export const leadsApiSlice = apiSlice.injectEndpoints({
     }),
     getDashboardStatus: builder.query({
         query: () => '/dashboard/status',
-        providesTags: ['Leads'], // Invalidate when leads change
+        providesTags: [{ type: 'Leads', id: 'LIST' }],
     }),
 
     // 'getLeadById' query endpoint
     getLeadById: builder.query({
       query: (id) => `/leads/${id}`,
-      providesTags: (result, error, id) => [{ type: 'Leads', id }],
+      providesTags: (result, error, id) => [{ type: 'Leads', id: Number(id) }],
     }),
 
     // 'createLead' mutation endpoint
@@ -43,37 +43,7 @@ export const leadsApiSlice = apiSlice.injectEndpoints({
         body: leadData,
       }),
       // Invalidate 'Leads' list when new lead is created
-      invalidatesTags: [{ type: 'Leads', id: 'LIST' }],
-      // Optimistic update: Add new entry to UI immediately
-      async onQueryStarted(arg, { dispatch, queryFulfilled }) {
-        try {
-          const { data } = await queryFulfilled; // API response
-          const created = (
-            data?.data?.lead ??
-            data?.lead ??
-            data
-          );
-          if (!created) return;
-
-          // Update getLeads cache
-          dispatch(
-            apiSlice.util.updateQueryData('getLeads', undefined, (draft) => {
-              // Normalize draft to array path where leads reside
-              if (Array.isArray(draft?.data?.leads)) {
-                draft.data.leads.unshift(created);
-              } else if (Array.isArray(draft?.leads)) {
-                draft.leads.unshift(created);
-              } else if (Array.isArray(draft?.data)) {
-                draft.data.unshift(created);
-              } else if (Array.isArray(draft)) {
-                draft.unshift(created);
-              }
-            })
-          );
-        } catch (e) {
-          // Ignore; invalidation will refetch as fallback
-        }
-      },
+      invalidatesTags: ['Leads'],
     }),
 
     // 'updateLead' mutation endpoint
@@ -83,7 +53,7 @@ export const leadsApiSlice = apiSlice.injectEndpoints({
         method: 'PATCH',
         body: data,
       }),
-      invalidatesTags: (result, error, arg) => [{ type: 'Leads', id: arg.id }],
+      invalidatesTags: ['Leads', 'Activities'],
     }),
 
     // 'deleteLead' mutation endpoint
@@ -92,11 +62,7 @@ export const leadsApiSlice = apiSlice.injectEndpoints({
         url: `/leads/${id}`,
         method: 'DELETE',
       }),
-      // ✅ FIX: Invalidate both the specific item AND the list
-      invalidatesTags: (result, error, id) => [
-        { type: 'Leads', id }, 
-        { type: 'Leads', id: 'LIST' }
-      ],
+      invalidatesTags: [{ type: 'Leads', id: 'LIST' }],
     }),
   }),
 });

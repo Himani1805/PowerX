@@ -13,6 +13,7 @@ import {
   X
 } from 'lucide-react';
 import { logout, selectCurrentUser } from '../features/auth/authSlice';
+import { apiSlice } from '../app/api/apiSlice';
 
 const Layout = ({ children }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -26,6 +27,7 @@ const Layout = ({ children }) => {
 
   const handleLogout = () => {
     dispatch(logout());
+    dispatch(apiSlice.util.resetApiState());
     navigate('/login');
   };
 
@@ -59,7 +61,7 @@ const Layout = ({ children }) => {
       label: 'Settings',
       path: '/settings',
       icon: Settings,
-      allowedRoles: ['ADMIN'] // Only for Admin
+      allowedRoles: ['ADMIN', 'MANAGER', 'SALES_EXECUTIVE']
     },
   ];
 
@@ -100,7 +102,7 @@ const Layout = ({ children }) => {
         <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = location.pathname === item.path;
+            const isActive = location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
 
             return (
               <Link

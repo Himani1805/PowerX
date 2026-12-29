@@ -106,7 +106,7 @@ const DashboardPage = () => {
     if (window.confirm('Are you sure you want to delete this lead?')) {
       try {
         await deleteLead(id).unwrap();
-      } catch (err) {
+      } catch {
         alert('Failed to delete lead');
       }
     }
@@ -216,7 +216,7 @@ const DashboardPage = () => {
                       <div className="flex justify-end space-x-2">
                         {/* Edit Button */}
                         <Link
-                          to={`/leads/${lead.id}`}
+                          to={`/leads/${lead.id}/edit`}
                           className="p-2.5 rounded-lg bg-indigo-100 text-indigo-600 hover:bg-indigo-200 transition-all duration-200 transform hover:scale-110"
                           title="Edit Lead"
                         >

@@ -1,8 +1,6 @@
 import React from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useSelector } from 'react-redux';
 import { useGetLeadByIdQuery } from '../features/leads/leadsApiSlice';
-import { selectCurrentUser } from '../features/auth/authSlice';
 import ActivityTimeline from '../components/ActivityTimeline';
 import {
     ArrowLeft,
@@ -20,9 +18,6 @@ const ViewLeadPage = () => {
     // Get lead ID from URL parameters
     const { id } = useParams();
     const navigate = useNavigate();
-
-    // Get current user from Redux store
-    const currentUser = useSelector(selectCurrentUser);
 
     // Fetch lead data
     const { data, isLoading } = useGetLeadByIdQuery(id);

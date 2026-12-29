@@ -1,38 +1,32 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { apiBaseUrl } from "../../config/apiConfig";
+import { logout } from "../../features/auth/authSlice";
 
-// Custom base query function
-// const baseQuery = fetchBaseQuery({
-//   // 2. Point baseUrl directly to Backend Port 8000
-//   baseUrl: 'http://localhost:8000/api/v1',
+const rawBaseQuery = fetchBaseQuery({
+  baseUrl: apiBaseUrl,
+  prepareHeaders: (headers, { getState }) => {
+    const token = getState().auth.token;
+    if (token) {
+      headers.set("authorization", `Bearer ${token}`);
+    }
+    return headers;
+  },
+});
 
-//   // 3. Use prepareHeaders to add token to Authorization header
-//   prepareHeaders: (headers, { getState }) => {
-//     // Get current token from Redux store
-//     const token = getState().auth.token;
+// Send the user back to login when a stored session is no longer valid.
+const baseQuery = async (args, api, extraOptions) => {
+  const result = await rawBaseQuery(args, api, extraOptions);
+  const url = typeof args === "string" ? args : args.url;
+  if (result.error?.status === 401 && !url.startsWith("/auth/") && api.getState().auth.token) {
+    api.dispatch(logout());
+    api.dispatch(apiSlice.util.resetApiState());
+  }
+  return result;
+};
 
-//     // If token exists, add it to Authorization header
-//     if (token) {
-//       headers.set('Authorization', `Bearer ${token}`);
-//     }
-
-//     return headers;
-//   },
-// });
-
-// 1. & 5. Create Base API Slice using createApi and Named Export
 export const apiSlice = createApi({
-  reducerPath: "api", // This will be used as key in store.js
-  baseQuery: fetchBaseQuery({
-    baseUrl: import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1", // Your Backend URL
-    prepareHeaders: (headers, { getState }) => {
-      // Get token from Redux state
-      const token = getState().auth.token;
-      if (token) {
-        headers.set("authorization", `Bearer ${token}`);
-      }
-      return headers;
-    },
-  }),
-  tagTypes: ["Leads", "User", "Activities"], // Caching Tags
-  endpoints: (builder) => ({}), // We will use injectEndpoints here later
+  reducerPath: "api",
+  baseQuery,
+  tagTypes: ["Leads", "User", "Activities"],
+  endpoints: () => ({}),
 });

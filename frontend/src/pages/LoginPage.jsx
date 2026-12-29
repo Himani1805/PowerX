@@ -32,6 +32,7 @@ const LoginPage = () => {
     // Handle form submission
     const handleSubmit = async (e) => {
         e.preventDefault();
+
         try {
             // Call the login API
             const userData = await login({ email, password }).unwrap();
@@ -99,7 +100,7 @@ const LoginPage = () => {
                             </label>
                             <div className="relative">
                                 {/* Email icon - changes color on focus */}
-                                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                <div className="absolute inset-y-0 left-0 z-10 pl-3 flex items-center pointer-events-none">
                                     <Mail className="h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
                                 </div>
 
@@ -112,7 +113,7 @@ const LoginPage = () => {
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     placeholder="you@example.com"
-                                    className="block w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/50 backdrop-blur-sm"
+                                    className="block w-full pl-11 pr-4 py-3 border border-gray-300 rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/50 backdrop-blur-sm"
                                     disabled={isLoading}
                                 />
                             </div>
@@ -128,7 +129,7 @@ const LoginPage = () => {
                             </label>
                             <div className="relative">
                                 {/* Lock icon */}
-                                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                <div className="absolute inset-y-0 left-0 z-10 pl-3 flex items-center pointer-events-none">
                                     <Lock className="h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
                                 </div>
 
@@ -141,7 +142,7 @@ const LoginPage = () => {
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     placeholder="Enter your password"
-                                    className="block w-full pl-12 pr-12 py-3 border border-gray-300 rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/50 backdrop-blur-sm"
+                                    className="block w-full pl-11 pr-12 py-3 border border-gray-300 rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/50 backdrop-blur-sm"
                                     disabled={isLoading}
                                 />
 
@@ -193,6 +194,11 @@ const LoginPage = () => {
                                     </>
                                 )}
                             </button>
+                            {isLoading && (
+                                <p className="mt-3 text-xs text-gray-500 text-center">
+                                    Connecting to the server. The first sign-in can take up to a minute.
+                                </p>
+                            )}
                         </div>
                     </form>
 

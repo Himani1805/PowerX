@@ -6,7 +6,7 @@ import authReducer from "../features/auth/authSlice";
 // RTK Query Base API Slice
 import { apiSlice } from "./api/apiSlice";
 // Import Leads API Slice
-import { leadsApiSlice } from "../features/leads/leadsApiSlice";
+import "../features/leads/leadsApiSlice";
 
 /**
  * Configure Redux Store
@@ -31,5 +31,5 @@ export const store = configureStore({
     }).concat(apiSlice.middleware), // Add apiSlice middleware
 
   // Enable DevTools for development
-  devTools: process.env.NODE_ENV !== "production",
+  devTools: import.meta.env.DEV,
 });

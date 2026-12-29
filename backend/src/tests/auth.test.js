@@ -1,105 +1,91 @@
-import request from 'supertest';
-import app from '../app.js'; // Import Express app
-import prisma from '../utils/prisma.js'; // Import Prisma Client
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
 
-// Test credentials
-const testUser = {
-  name: 'Test User',
-  email: 'test@crm.com',
-  password: 'securepassword123',
+// Run against an isolated schema so real data is never touched.
+process.env.DB_SCHEMA = `powerx_test_${Date.now()}`;
+process.env.JWT_SECRET ||= 'test-secret';
+
+const { default: prisma, DB_SCHEMA } = await import('../utils/prisma.js');
+const { ensureDatabaseSchema } = await import('../utils/database.js');
+const { default: app } = await import('../app.js');
+
+const testUser = { name: 'Test User', email: 'test@example.com', password: 'securepassword123' };
+let server;
+let baseUrl;
+let authToken;
+
+const call = async (path, { method = 'GET', body, token } = {}) => {
+  const response = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers: {
+      'content-type': 'application/json',
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return { status: response.status, body: await response.json() };
 };
 
-const baseUrl = '/api/v1/auth';
-let authToken; // Store JWT token after login
-
-// Use beforeAll to clean and set up database
-beforeAll(async () => {
-  // Ensure tables are clean (delete order matters)
-  await prisma.activity.deleteMany(); // 1. Clear activities first
-  await prisma.lead.deleteMany();     // 2. Then leads
-  await prisma.user.deleteMany();     // 3. Finally users
-  console.log('Database cleared before all auth tests.');
+before(async () => {
+  await ensureDatabaseSchema();
+  server = app.listen(0);
+  await new Promise((resolve) => server.once('listening', resolve));
+  baseUrl = `http://127.0.0.1:${server.address().port}/api/v1`;
 });
 
-// Clean database after tests
-afterAll(async () => {
-  // Ensure database is clean again
-  await prisma.activity.deleteMany();
-  await prisma.lead.deleteMany();
-  await prisma.user.deleteMany();
+after(async () => {
+  server?.close();
+  await prisma.$executeRawUnsafe(`DROP SCHEMA IF EXISTS "${DB_SCHEMA}" CASCADE`);
   await prisma.$disconnect();
-  console.log('Database cleared after all auth tests.');
 });
 
-describe('Auth Routes (Registration and Login)', () => {
-  
-  // 3. Register Test: Successful registration of a new user
-  it('should register a new user successfully (201)', async () => {
-    const response = await request(app)
-      .post(`${baseUrl}/register`)
-      .send(testUser)
-      .expect(201); // 201 Created
+test('registers a new user as a sales executive', async () => {
+  const res = await call('/auth/register', { method: 'POST', body: testUser });
+  assert.equal(res.status, 201);
+  assert.equal(res.body.user.email, testUser.email);
+  assert.equal(res.body.user.role, 'SALES_EXECUTIVE');
+});
 
-    expect(response.body.status).toBe('success');
-    expect(response.body.token).toBeDefined();
-    expect(response.body.user.email).toBe(testUser.email);
-    expect(response.body.user.role).toBe('SALES_EXECUTIVE'); // Default role check
+test('rejects a duplicate registration', async () => {
+  const res = await call('/auth/register', { method: 'POST', body: testUser });
+  assert.equal(res.status, 400);
+  assert.match(res.body.message, /already exists/i);
+});
+
+test('logs in with correct credentials', async () => {
+  const res = await call('/auth/login', { method: 'POST', body: testUser });
+  assert.equal(res.status, 200);
+  assert.equal(typeof res.body.token, 'string');
+  authToken = res.body.token;
+});
+
+test('rejects an incorrect password', async () => {
+  const res = await call('/auth/login', { method: 'POST', body: { ...testUser, password: 'wrongpassword' } });
+  assert.equal(res.status, 401);
+});
+
+test('rejects an unknown user', async () => {
+  const res = await call('/auth/login', { method: 'POST', body: { ...testUser, email: 'nobody@example.com' } });
+  assert.equal(res.status, 401);
+});
+
+test('requires a token to list leads', async () => {
+  assert.equal((await call('/leads')).status, 401);
+});
+
+test('creates and lists a lead', async () => {
+  const created = await call('/leads', {
+    method: 'POST',
+    token: authToken,
+    body: { firstName: 'Jane', lastName: 'Doe', email: 'jane@example.com' },
   });
+  assert.equal(created.status, 201);
 
-  // 4. Duplicate Register Test: Should fail with duplicate email
-  it('should return 400 for duplicate user registration (P2002)', async () => {
-    const response = await request(app)
-      .post(`${baseUrl}/register`)
-      .send(testUser)
-      .expect(400); // 400 Bad Request
+  const list = await call('/leads', { token: authToken });
+  assert.equal(list.status, 200);
+  assert.equal(list.body.data.length, 1);
+});
 
-    expect(response.body.message).toMatch(/already exists/i);
-  });
-
-  // 5. Login Test: Successful login with correct credentials
-  it('should log in with correct credentials and return a token (200)', async () => {
-    const response = await request(app)
-      .post(`${baseUrl}/login`)
-      .send({
-        email: testUser.email,
-        password: testUser.password,
-      })
-      .expect(200); // 200 OK
-
-    expect(response.body.message).toBe('Login successful');
-    expect(response.body.token).toBeDefined();
-    expect(response.body.user.email).toBe(testUser.email);
-    
-    // Store JWT token for future RBAC and authentication tests
-    authToken = response.body.token;
-  });
-
-  // 5. Login Test: Should fail with incorrect password
-  it('should return 401 for incorrect password', async () => {
-    await request(app)
-      .post(`${baseUrl}/login`)
-      .send({
-        email: testUser.email,
-        password: 'wrongpassword',
-      })
-      .expect(401); // 401 Unauthorized
-  });
-
-  // 5. Login Test: Should fail for non-existent user
-  it('should return 401 for non-existent user', async () => {
-    await request(app)
-      .post(`${baseUrl}/login`)
-      .send({
-        email: 'nonexistent@user.com',
-        password: testUser.password,
-      })
-      .expect(401); // 401 Unauthorized
-  });
-
-  // Verify JWT token is stored (for use in other tests)
-  it('should have a valid authentication token stored', () => {
-    expect(authToken).toBeDefined();
-    expect(typeof authToken).toBe('string');
-  });
-
+test('restricts owner analytics to managers and admins', async () => {
+  assert.equal((await call('/dashboard/owner', { token: authToken })).status, 403);
 });

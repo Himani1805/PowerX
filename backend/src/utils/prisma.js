@@ -1,32 +1,36 @@
+import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 
 /**
- * Prisma Client Singleton Instance
- * Ensures only one instance of Prisma Client exists,
- * especially in hot-reloading development environments.
+ * PowerX keeps its tables in a dedicated Postgres schema so they never collide
+ * with older or unrelated tables that may already exist in the same database.
  */
+export const DB_SCHEMA = process.env.DB_SCHEMA || 'powerx';
 
-// A note on storing PrismaClient on globalThis (useful conceptually)
-// var global: typeof globalThis & { prisma?: PrismaClient }
+if (!/^[a-z_][a-z0-9_]*$/.test(DB_SCHEMA)) {
+  throw new Error('DB_SCHEMA must be a lowercase identifier.');
+}
 
-let prisma;
-
-if (process.env.NODE_ENV === 'production') {
-  // In production, create a new instance (hot-reloading is not an issue)
-  // We will use a simple instance, as hot-reloading is not a concern in production.
-  prisma = new PrismaClient();
-} else {
-  // In development, reuse a global instance to avoid re-instantiation
-  // If global.prisma already exists, use it, otherwise create a new instance and store it on the global object.
-  
-  if (!global.prisma) {
-    global.prisma = new PrismaClient();
-    console.log('✨ New Prisma Client instance created (Development).');
-  } else {
-    console.log('🔁 Reusing existing Prisma Client instance (Development).');
+const buildDatabaseUrl = () => {
+  const raw = process.env.DATABASE_URL;
+  if (!raw) {
+    throw new Error('DATABASE_URL is not defined in environment variables.');
   }
-  
-  prisma = global.prisma;
+  const url = raw.trim();
+  const queryStart = url.indexOf('?');
+  const base = queryStart === -1 ? url : url.slice(0, queryStart);
+  const params = queryStart === -1
+    ? []
+    : url.slice(queryStart + 1).split('&').filter((p) => p && !p.startsWith('schema='));
+  return `${base}?${[...params, `schema=${DB_SCHEMA}`].join('&')}`;
+};
+
+const prisma =
+  globalThis.prisma ||
+  new PrismaClient({ datasources: { db: { url: buildDatabaseUrl() } } });
+
+if (process.env.NODE_ENV !== 'production') {
+  globalThis.prisma = prisma;
 }
 
 export default prisma;

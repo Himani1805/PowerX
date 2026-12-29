@@ -10,7 +10,7 @@
 
 **A modern, scalable CRM platform built for fast-growing startups**
 
-[Features](#-features) • [Tech Stack](#-tech-stack) • [Installation](#-installation) • [API Docs](#-api-documentation) • [Contributing](#-contributing)
+[Features](#-features) • [Tech Stack](#️-tech-stack) • [Installation](#-installation) • [API Docs](#-api-documentation) • [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -22,11 +22,17 @@
 
 ---
 
-**Default Admin Credentials:**
-```
-Email: admin@crm.com
-Password: admin123
-```
+**Demo Accounts:**
+
+Sign in with any of these accounts:
+
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | `admin@crm.com` | `admin123` |
+| Manager | `manager@crm.com` | `manager123` |
+| Sales Executive | `sales@crm.com` | `sales123` |
+
+The backend is hosted on Render's free tier, so the first request after a period of inactivity can take up to a minute.
 
 ---
 
@@ -91,10 +97,10 @@ PowerX is a full-stack Customer Relationship Management system designed to strea
 - WebSocket connection management
 
 ### 📧 Email Notifications
-- Automated emails on lead status changes
+- Automated emails to the lead owner on status changes
 - Password reset emails with secure tokens
 - Configurable SMTP settings
-- Fallback logging when email service is unavailable
+- Graceful handling when email service is unavailable
 
 ### 🎨 Frontend
 - Modern React application with Redux Toolkit
@@ -121,9 +127,9 @@ PowerX is a full-stack Customer Relationship Management system designed to strea
 - **Logging:** Morgan
 
 ### Frontend
-- **Library:** React 18
+- **Library:** React 19
 - **State Management:** Redux Toolkit + RTK Query
-- **Routing:** React Router v6
+- **Routing:** React Router v7
 - **Styling:** Tailwind CSS
 - **Build Tool:** Vite
 - **Icons:** Lucide React
@@ -133,7 +139,8 @@ PowerX is a full-stack Customer Relationship Management system designed to strea
 ### DevOps
 - **Process Manager:** Nodemon (development)
 - **Environment:** dotenv
-- **Database Migrations:** Prisma Migrate
+- **Database Setup:** Automatic schema creation on server start
+- **Hosting:** Vercel (frontend), Render (backend)
 
 ---
 
@@ -142,7 +149,7 @@ PowerX is a full-stack Customer Relationship Management system designed to strea
 ### Prerequisites
 
 Before you begin, ensure you have the following installed:
-- **Node.js** (v16 or higher) - [Download](https://nodejs.org/)
+- **Node.js** (v20.19 or higher) - [Download](https://nodejs.org/)
 - **PostgreSQL** (v12 or higher) - [Download](https://www.postgresql.org/download/)
 - **npm** or **yarn** package manager
 - **Git** - [Download](https://git-scm.com/)
@@ -175,7 +182,7 @@ PORT=8000
 NODE_ENV=development
 
 # Database Configuration
-DATABASE_URL="postgresql://username:password@localhost:5432/powerx_crm?schema=public"
+DATABASE_URL="postgresql://username:password@localhost:5432/powerx_crm"
 
 # Security
 JWT_SECRET="your-super-secret-jwt-key-change-this-in-production"
@@ -190,18 +197,9 @@ EMAIL_PASS=your-app-password
 FRONTEND_URL=http://localhost:5173
 ```
 
-**Run Database Migrations:**
+**Database Setup:**
 
-```bash
-# Generate Prisma Client
-npx prisma generate
-
-# Run migrations
-npx prisma migrate dev --name init
-
-# (Optional) Seed database with sample data
-npm run seed
-```
+The server creates its tables automatically in the `powerx` Postgres schema when it starts. It also creates the demo accounts and, if there are no leads yet, 20 sample leads. Set `DEMO_MODE=false` to turn off the demo data.
 
 **Start the Backend Server:**
 
@@ -250,7 +248,8 @@ Open your browser and navigate to:
 PowerX/
 ├── backend/                    # Backend API
 │   ├── prisma/
-│   │   ├── migrations/        # Database migrations
+│   │   ├── migrations/        # Legacy database migrations
+│   │   ├── seedData.js        # Demo accounts and sample leads
 │   │   └── schema.prisma      # Database schema
 │   ├── src/
 │   │   ├── controllers/       # Route controllers
@@ -359,8 +358,7 @@ Content-Type: application/json
   "lastName": "Smith",
   "email": "jane@example.com",
   "phone": "+1234567890",
-  "organization": "Acme Corp",
-  "status": "NEW"
+  "organization": "Acme Corp"
 }
 ```
 
@@ -432,7 +430,7 @@ Authorization: Bearer <token>
 | Create Activities | ✅ | ✅ | ✅ |
 | Dashboard Stats (Own) | ✅ | ✅ | ✅ |
 | Dashboard Stats (All) | ❌ | ✅ | ✅ |
-| User Management | ❌ | ❌ | ✅ |
+| Analytics Page | ❌ | ✅ | ✅ |
 
 ---
 
@@ -443,6 +441,8 @@ Authorization: Bearer <token>
 cd backend
 npm test
 ```
+
+Tests use the `DATABASE_URL` from `backend/.env` and run in a temporary schema that is removed afterwards.
 ---
 
 ## 🚀 Deployment
@@ -493,8 +493,8 @@ EMAIL_PASS=your-app-password
 - Click **Create Web Service**
 - Render will automatically:
   - Install dependencies
-  - Run Prisma migrations (`npm run build`)
-  - Start the server
+  - Generate the Prisma client (`npm run build`)
+  - Start the server, which creates the tables and demo data
 - Your backend will be live at: `https://your-service-name.onrender.com`
 
 #### 6. Verify Deployment
@@ -553,6 +553,8 @@ vercel --prod
 | `PORT` | Server port | No | 8000 |
 | `NODE_ENV` | Environment (development/production) | Yes | development |
 | `DATABASE_URL` | PostgreSQL connection string | Yes | - |
+| `DB_SCHEMA` | Postgres schema for PowerX tables | No | powerx |
+| `DEMO_MODE` | Set to `false` to disable demo data | No | true |
 | `JWT_SECRET` | Secret key for JWT tokens | Yes | - |
 | `EMAIL_HOST` | SMTP host | No | - |
 | `EMAIL_PORT` | SMTP port | No | 587 |
@@ -564,7 +566,8 @@ vercel --prod
 
 | Variable | Description | Required | Default |
 |----------|-------------|----------|---------|
-| `VITE_API_URL` | Backend API URL | Yes | http://localhost:8000/api/v1 |
+| `VITE_API_URL` | Backend API URL | No | http://localhost:8000/api/v1 in development, the Render API in production builds |
+| `VITE_SOCKET_URL` | Socket.io server URL | No | Derived from `VITE_API_URL` |
 
 ---
 

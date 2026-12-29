@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useParams } from 'react-router-dom';
 import { useGetLeadsQuery } from '../features/leads/leadsApiSlice';
 import ActivityTimeline from '../components/ActivityTimeline';
-import { MessageSquare, User, Loader2, Users } from 'lucide-react';
+import { MessageSquare, Loader2, Users } from 'lucide-react';
 
 const ActivitiesPage = () => {
     // Fetch ALL leads data (without pagination limit)
@@ -12,17 +13,14 @@ const ActivitiesPage = () => {
     });
 
     // State to track which lead's activities to display
-    const [selectedLeadId, setSelectedLeadId] = useState(null);
+    const { id } = useParams();
+    const [chosenLeadId, setSelectedLeadId] = useState(id ? Number(id) : null);
 
     // Extract leads from API response - handle different response structures
     const leads = data?.data?.leads || data?.data || [];
 
-    // Automatically select the first lead when data loads
-    useEffect(() => {
-        if (leads.length > 0 && !selectedLeadId) {
-            setSelectedLeadId(leads[0].id);
-        }
-    }, [leads, selectedLeadId]);
+    // Default to the first lead when none is chosen
+    const selectedLeadId = chosenLeadId ?? leads[0]?.id ?? null;
 
     // Loading state
     if (isLoading) {

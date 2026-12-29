@@ -4,6 +4,7 @@ import { io } from 'socket.io-client';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
+import { socketUrl } from './config/apiConfig.js';
 import Layout from './components/Layout.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 
@@ -30,8 +31,6 @@ const FullScreenLoader = () => (
 
 function App() {
   useEffect(() => {
-    // Optimization: Use env var for socket URL if available
-    const socketUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
     const socket = io(socketUrl);
 
     socket.on('connect', () => {
@@ -85,7 +84,9 @@ function App() {
               <Route path="/leads/:id/activities" element={<ActivitiesPage />} />
 
               <Route path="/activities" element={<ActivitiesPage />} />
-              <Route path="/analytics" element={<AnalyticsPage />} />
+              <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'MANAGER']} />}>
+                <Route path="/analytics" element={<AnalyticsPage />} />
+              </Route>
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
           </Route>

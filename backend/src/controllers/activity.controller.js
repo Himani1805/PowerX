@@ -4,6 +4,9 @@ import AppError from '../utils/AppError.js';
 // Define the allowed activity types from the Prisma schema enum
 const ALLOWED_ACTIVITY_TYPES = ['NOTE', 'CALL', 'MEETING', 'STATUS_CHANGE', 'EMAIL'];
 
+const canAccessLead = (user, lead) =>
+  user.role === 'ADMIN' || user.role === 'MANAGER' || lead.ownerId === user.id;
+
 /**
  * @desc Create a new activity for a specific lead
  * @route POST /api/v1/leads/:leadId/activities
@@ -18,7 +21,7 @@ export const createActivity = async (req, res, next) => {
   if (isNaN(leadId)) {
     return next(new AppError('Invalid lead ID format in parameters.', 400));
   }
-  if (!type || !content) {
+  if (!type || typeof content !== 'string' || !content.trim()) {
     return next(new AppError('Activity type and content are required.', 400));
   }
   if (!ALLOWED_ACTIVITY_TYPES.includes(type)) {
@@ -31,7 +34,7 @@ export const createActivity = async (req, res, next) => {
       where: { id: leadId },
     });
 
-    if (!lead) {
+    if (!lead || !canAccessLead(req.user, lead)) {
       // Return 404 AppError
       return next(new AppError(`Lead with ID ${leadId} not found.`, 404));
     }
@@ -91,7 +94,7 @@ export const getActivitiesForLead = async (req, res, next) => {
       where: { id: leadId },
     });
 
-    if (!lead) {
+    if (!lead || !canAccessLead(req.user, lead)) {
       return next(new AppError(`Lead with ID ${leadId} not found.`, 404));
     }
     
