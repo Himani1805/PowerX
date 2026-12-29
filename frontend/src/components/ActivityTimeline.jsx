@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { toast } from 'react-toastify';
 import {
+    useGetAllActivitiesQuery,
     useGetActivitiesQuery,
     useCreateActivityMutation
 } from '../features/activities/activitiesApiSlice';
@@ -14,14 +15,19 @@ import {
     CheckCircle
 } from 'lucide-react';
 
-const ActivityTimeline = ({ leadId }) => {
+const ActivityTimeline = ({ leadId, fill = false }) => {
     const [type, setType] = useState('NOTE');
     const [content, setContent] = useState('');
 
-    const { data, isLoading } = useGetActivitiesQuery(leadId);
+    const id = Number(leadId);
+    const all = useGetAllActivitiesQuery();
+    const single = useGetActivitiesQuery(id, { skip: !all.isError });
     const [createActivity, { isLoading: isCreating }] = useCreateActivityMutation();
 
-    const activities = data?.data?.activities || [];
+    const isLoading = all.isLoading || single.isLoading;
+    const activities = all.isError
+        ? single.currentData?.data?.activities || []
+        : (all.data?.data?.activities || []).filter((activity) => activity.leadId === id);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -61,20 +67,20 @@ const ActivityTimeline = ({ leadId }) => {
     };
 
     return (
-        <div className="flex flex-col h-full bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className={`flex flex-col bg-white overflow-hidden ${fill ? 'lg:h-full' : 'rounded-2xl border-2 border-slate-200 shadow-lg'}`}>
             {/* Header */}
-            <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+            <div className="shrink-0 p-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center gap-2">
                 <h3 className="font-bold text-slate-800 flex items-center">
                     <MessageSquare className="w-4 h-4 mr-2 text-indigo-600" />
                     Activity Timeline
                 </h3>
-                <span className="text-xs font-medium px-2 py-1 bg-white border border-slate-200 rounded-full text-slate-500">
+                <span className="shrink-0 text-xs font-medium px-2 py-1 bg-white border border-slate-200 rounded-full text-slate-500">
                     {activities.length} Events
                 </span>
             </div>
 
             {/* Timeline List */}
-            <div className="flex-1 p-5 overflow-y-auto max-h-[500px] bg-white custom-scrollbar">
+            <div className={`p-4 sm:p-5 overflow-y-auto bg-white custom-scrollbar ${fill ? 'max-h-[420px] lg:max-h-none lg:flex-1 lg:min-h-0' : 'max-h-[420px]'}`}>
                 {isLoading ? (
                     <div className="flex justify-center py-8">
                         <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
@@ -85,31 +91,31 @@ const ActivityTimeline = ({ leadId }) => {
                         <p className="text-sm">No activities logged yet.</p>
                     </div>
                 ) : (
-                    <div className="relative space-y-6 before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-200 before:to-transparent">
+                    <div className="relative space-y-5 before:absolute before:inset-y-0 before:left-5 before:-translate-x-px before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-200 before:to-transparent">
                         {activities.map((activity) => (
                             <div key={activity.id} className="relative flex items-start group">
                                 {/* Icon Bubble */}
-                                <div className={`relative z-10 flex items-center justify-center w-10 h-10 rounded-full border-2 bg-white ${getActivityColor(activity.type)} shadow-sm`}>
+                                <div className={`relative z-10 shrink-0 flex items-center justify-center w-10 h-10 rounded-full border-2 bg-white ${getActivityColor(activity.type)} shadow-sm`}>
                                     {getActivityIcon(activity.type)}
                                 </div>
 
                                 {/* Content Card */}
-                                <div className="ml-4 flex-1">
-                                    <div className="bg-white p-3.5 rounded-lg border border-slate-100 shadow-sm hover:shadow-md transition-all group-hover:border-indigo-100">
-                                        <div className="flex justify-between items-start mb-1.5">
-                                            <div>
-                                                <span className="text-sm font-semibold text-slate-900 mr-2">
+                                <div className="ml-3 sm:ml-4 flex-1 min-w-0">
+                                    <div className="bg-white p-3 sm:p-3.5 rounded-lg border border-slate-200 shadow-sm hover:shadow-md transition-all group-hover:border-indigo-100">
+                                        <div className="flex flex-wrap justify-between items-center gap-x-2 gap-y-1 mb-1.5">
+                                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                                <span className="text-sm font-semibold text-slate-900">
                                                     {activity.user?.name || 'User'}
                                                 </span>
                                                 <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
-                                                    {activity.type}
+                                                    {activity.type.replace('_', ' ')}
                                                 </span>
                                             </div>
-                                            <time className="text-xs text-slate-400 whitespace-nowrap ml-2">
+                                            <time className="text-xs text-slate-400 whitespace-nowrap">
                                                 {formatDate(activity.createdAt)}
                                             </time>
                                         </div>
-                                        <p className="text-sm text-slate-600 whitespace-pre-wrap leading-relaxed">
+                                        <p className="text-sm text-slate-600 whitespace-pre-wrap break-words leading-relaxed">
                                             {activity.content}
                                         </p>
                                     </div>
@@ -121,7 +127,7 @@ const ActivityTimeline = ({ leadId }) => {
             </div>
 
             {/* Add Activity Form */}
-            <div className="p-4 bg-slate-50 border-t border-slate-200">
+            <div className="shrink-0 p-3 sm:p-4 bg-slate-50 border-t border-slate-200">
                 <form onSubmit={handleSubmit}>
                     <div className="flex gap-2 mb-2">
                         {['NOTE', 'CALL', 'MEETING'].map((t) => (
@@ -142,15 +148,15 @@ const ActivityTimeline = ({ leadId }) => {
                         <textarea
                             value={content}
                             onChange={(e) => setContent(e.target.value)}
-                            placeholder={`Add a ${type.toLowerCase()} details...`}
-                            className="w-full rounded-lg border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm min-h-[80px] p-3 pr-10 resize-none"
+                            placeholder={`Add ${type.toLowerCase()} details...`}
+                            className="block w-full rounded-lg border border-slate-300 bg-white shadow-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 text-sm min-h-[80px] p-3 pr-12 resize-none"
                             required
                         />
                         <button
                             type="submit"
                             aria-label="Add activity"
                             disabled={isCreating || !content.trim()}
-                            className="absolute bottom-2 right-2 p-1.5 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
+                            className="absolute bottom-2 right-2 p-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
                         >
                             <Send size={14} />
                         </button>

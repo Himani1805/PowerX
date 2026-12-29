@@ -86,6 +86,35 @@ test('creates and lists a lead', async () => {
   assert.equal(list.body.data.length, 1);
 });
 
+test('lists activities across accessible leads', async () => {
+  const { body } = await call('/leads', { token: authToken });
+  const leadId = body.data[0].id;
+  const updated = await call(`/leads/${leadId}`, { method: 'PATCH', token: authToken, body: { status: 'CONTACTED' } });
+  assert.equal(updated.body.activity.type, 'STATUS_CHANGE');
+
+  const all = await call('/activities', { token: authToken });
+  assert.equal(all.status, 200);
+  assert.equal(all.body.data.activities.length, 1);
+
+  const single = await call(`/leads/${leadId}/activities`, { token: authToken });
+  assert.equal(single.body.data.activities.length, 1);
+});
+
+test('resets a password with a valid token', async () => {
+  const { createHash } = await import('node:crypto');
+  await prisma.user.update({
+    where: { email: testUser.email },
+    data: {
+      resetPasswordToken: createHash('sha256').update('reset-token').digest('hex'),
+      resetPasswordExpires: new Date(Date.now() + 60000),
+    },
+  });
+  const reset = await call('/auth/reset-password/reset-token', { method: 'PATCH', body: { password: 'newpassword1' } });
+  assert.equal(reset.status, 200);
+  const login = await call('/auth/login', { method: 'POST', body: { email: testUser.email, password: 'newpassword1' } });
+  assert.equal(login.status, 200);
+});
+
 test('restricts owner analytics to managers and admins', async () => {
   assert.equal((await call('/dashboard/owner', { token: authToken })).status, 403);
 });

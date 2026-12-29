@@ -1,78 +1,83 @@
-import { apiSlice } from '../../app/api/apiSlice'; // Import Base API Slice
+import { apiSlice } from '../../app/api/apiSlice';
+import { activitiesApiSlice } from '../activities/activitiesApiSlice';
 
-// Extend apiSlice to define endpoints
+// Every page reads this one cached list, so navigation, search and paging need no extra requests.
+export const ALL_LEADS = { page: 1, limit: 1000 };
+
+const patchLeads = (dispatch, recipe) =>
+  dispatch(leadsApiSlice.util.updateQueryData('getLeads', ALL_LEADS, (draft) => recipe(draft.data)));
+
 export const leadsApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
-    // 'getLeads' query endpoint
     getLeads: builder.query({
-      query: (params) => ({
-        url: '/leads',
-        method: 'GET',
-        params: params, // Pass query params (e.g., { search: '...' })
-      }),
-      // ✅ FIX: Safe Tag Generation
-      providesTags: (result) => {
-        if (result && result.data) {
-          const leads = result.data.leads || result.data;
-          if (Array.isArray(leads)) {
-            return [
-              ...leads.map(({ id }) => ({ type: 'Leads', id })),
-              { type: 'Leads', id: 'LIST' },
-            ];
-          }
+      query: (params) => ({ url: '/leads', method: 'GET', params }),
+      providesTags: [{ type: 'Leads', id: 'LIST' }],
+    }),
+
+    createLead: builder.mutation({
+      query: (leadData) => ({ url: '/leads', method: 'POST', body: leadData }),
+      async onQueryStarted(leadData, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          const user = getState().auth.user;
+          const lead = { owner: { name: user?.name, role: user?.role }, ...data.data };
+          patchLeads(dispatch, (leads) => { leads.unshift(lead); });
+        } catch {
+          // The caller shows the error.
         }
-        return [{ type: 'Leads', id: 'LIST' }];
       },
     }),
-    getDashboardStatus: builder.query({
-        query: () => '/dashboard/status',
-        providesTags: [{ type: 'Leads', id: 'LIST' }],
-    }),
 
-    // 'getLeadById' query endpoint
-    getLeadById: builder.query({
-      query: (id) => `/leads/${id}`,
-      providesTags: (result, error, id) => [{ type: 'Leads', id: Number(id) }],
-    }),
-
-    // 'createLead' mutation endpoint
-    createLead: builder.mutation({
-      query: (leadData) => ({
-        url: '/leads',
-        method: 'POST',
-        body: leadData,
-      }),
-      // Invalidate 'Leads' list when new lead is created
-      invalidatesTags: ['Leads'],
-    }),
-
-    // 'updateLead' mutation endpoint
     updateLead: builder.mutation({
-      query: ({ id, ...data }) => ({
-        url: `/leads/${id}`,
-        method: 'PATCH',
-        body: data,
-      }),
-      invalidatesTags: ['Leads', 'Activities'],
+      query: ({ id, ...data }) => ({ url: `/leads/${id}`, method: 'PATCH', body: data }),
+      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          patchLeads(dispatch, (leads) => {
+            const lead = leads.find((item) => item.id === Number(id));
+            if (lead) Object.assign(lead, data.data);
+          });
+          if (data.activity) {
+            const prepend = (draft) => { draft.data.activities.unshift(data.activity); };
+            dispatch(activitiesApiSlice.util.updateQueryData('getAllActivities', undefined, prepend));
+            dispatch(activitiesApiSlice.util.updateQueryData('getActivities', Number(id), prepend));
+          } else if (!('activity' in data)) {
+            dispatch(apiSlice.util.invalidateTags(['Activities']));
+          }
+        } catch {
+          // The caller shows the error.
+        }
+      },
     }),
 
-    // 'deleteLead' mutation endpoint
     deleteLead: builder.mutation({
-      query: (id) => ({
-        url: `/leads/${id}`,
-        method: 'DELETE',
-      }),
-      invalidatesTags: [{ type: 'Leads', id: 'LIST' }],
+      query: (id) => ({ url: `/leads/${id}`, method: 'DELETE' }),
+      async onQueryStarted(id, { dispatch, queryFulfilled }) {
+        const patch = patchLeads(dispatch, (leads) => {
+          const index = leads.findIndex((item) => item.id === Number(id));
+          if (index !== -1) leads.splice(index, 1);
+        });
+        try {
+          await queryFulfilled;
+        } catch {
+          patch.undo();
+        }
+      },
     }),
   }),
 });
 
-// Export hooks
 export const {
   useGetLeadsQuery,
-  useGetLeadByIdQuery,
   useCreateLeadMutation,
   useUpdateLeadMutation,
   useDeleteLeadMutation,
-  useGetDashboardStatusQuery
 } = leadsApiSlice;
+
+export const useAllLeads = () => useGetLeadsQuery(ALL_LEADS);
+
+export const useLead = (id) => {
+  const { data, isLoading } = useAllLeads();
+  const lead = data?.data?.find((item) => item.id === Number(id));
+  return { lead, isLoading };
+};

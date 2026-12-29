@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { useGetLeadsQuery, useDeleteLeadMutation, useGetDashboardStatusQuery } from '../features/leads/leadsApiSlice';
+import { useAllLeads, useDeleteLeadMutation } from '../features/leads/leadsApiSlice';
 import { selectCurrentUser } from '../features/auth/authSlice';
 import {
   Users,
@@ -21,38 +21,17 @@ const DashboardPage = () => {
   // Check if user is Manager or Admin (for permissions)
   const isManagerOrAdmin = ['ADMIN', 'MANAGER'].includes(userRole);
 
-  // Fetch leads data with automatic refetching on mount, focus, and reconnect
-  const { data, isLoading, isError, error } = useGetLeadsQuery(undefined, {
-    refetchOnMountOrArgChange: true,
-    refetchOnFocus: true,
-    refetchOnReconnect: true,
-  });
-
-  // Fetch dashboard statistics
-  const { data: statsData } = useGetDashboardStatusQuery(undefined, {
-    refetchOnMountOrArgChange: true,
-    refetchOnFocus: true,
-    refetchOnReconnect: true,
-  });
+  const { data, isLoading, isError, error } = useAllLeads();
 
   // RTK Query mutation for deleting leads
   const [deleteLead] = useDeleteLeadMutation();
 
-  // Normalize API response - handle different response structures
-  const leads = (
-    data?.data?.leads ??
-    data?.data?.items ??
-    data?.leads ??
-    data?.items ??
-    data?.data ??
-    []
-  );
+  const allLeads = data?.data || [];
+  const leads = allLeads.slice(0, 10);
 
-  // Calculate statistics from backend data
-  const statusCounts = statsData?.data || [];
-  const totalLeadsCount = statusCounts.reduce((acc, curr) => acc + curr.count, 0);
-  const wonLeadsCount = statusCounts.find(s => s.status === 'WON')?.count || 0;
-  const newLeadsCount = statusCounts.find(s => s.status === 'NEW')?.count || 0;
+  const totalLeadsCount = allLeads.length;
+  const wonLeadsCount = allLeads.filter((lead) => lead.status === 'WON').length;
+  const newLeadsCount = allLeads.filter((lead) => lead.status === 'NEW').length;
 
   // Dynamic labels based on user role
   const totalLeadsLabel = isManagerOrAdmin ? "Company Total Leads" : "My Total Leads";
@@ -141,22 +120,22 @@ const DashboardPage = () => {
     <div className="space-y-8">
       {/* Header Section with welcome message */}
       <div>
-        <h1 className="text-3xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+        <h1 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
           Dashboard Overview
         </h1>
         <p className="text-slate-600 mt-1">Welcome back, <span className="font-semibold text-slate-900">{user?.name}</span>!</p>
       </div>
 
       {/* Statistics Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
         {stats.map((stat, index) => (
           <div
             key={index}
-            className={`bg-white p-6 rounded-2xl shadow-md border-2 ${stat.borderColor} hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 hover:scale-[1.02]`}
+            className={`bg-white p-4 sm:p-6 rounded-2xl shadow-md border-2 ${stat.borderColor} hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 hover:scale-[1.02]`}
           >
             <div className="flex items-center">
               {/* Icon container with gradient background */}
-              <div className={`w-14 h-14 rounded-xl ${stat.bgColor} flex items-center justify-center mr-4 shadow-sm`}>
+              <div className={`w-14 h-14 shrink-0 rounded-xl ${stat.bgColor} flex items-center justify-center mr-4 shadow-sm`}>
                 <stat.icon className={stat.textColor} size={28} strokeWidth={2.5} />
               </div>
 
@@ -173,20 +152,47 @@ const DashboardPage = () => {
       {/* Leads Table Section */}
       <div className="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
         {/* Table Header */}
-        <div className="p-6 border-b border-slate-200 bg-gradient-to-r from-slate-50 to-slate-100">
+        <div className="p-4 sm:p-6 border-b border-slate-200 bg-gradient-to-r from-slate-50 to-slate-100">
           <h2 className="text-xl font-bold text-slate-900">Recent Leads</h2>
         </div>
 
+        {/* Mobile list */}
+        <div className="md:hidden divide-y divide-slate-100">
+          {leads.length > 0 ? leads.map((lead) => (
+            <div key={lead.id} className="p-4 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-semibold text-slate-900 truncate">{lead.firstName} {lead.lastName}</p>
+                <p className="text-sm text-slate-500 truncate">{lead.email}</p>
+                <span className={`inline-block mt-2 px-2.5 py-1 rounded-full text-xs font-bold border-2 ${getStatusStyle(lead.status)}`}>
+                  {lead.status}
+                </span>
+              </div>
+              <div className="flex shrink-0 gap-2">
+                <Link to={`/leads/${lead.id}/edit`} title="Edit Lead" className="p-2.5 rounded-lg bg-indigo-100 text-indigo-600">
+                  <Edit2 size={16} />
+                </Link>
+                {isManagerOrAdmin && (
+                  <button onClick={() => handleDelete(lead.id)} title="Delete Lead" className="p-2.5 rounded-lg bg-red-100 text-red-600">
+                    <Trash2 size={16} />
+                  </button>
+                )}
+              </div>
+            </div>
+          )) : (
+            <p className="p-8 text-center text-slate-500">No leads found</p>
+          )}
+        </div>
+
         {/* Table */}
-        <div className="overflow-x-auto">
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 border-b-2 border-slate-200">
-                <th className="px-6 py-4 text-xs font-bold text-slate-600 uppercase tracking-wider">Name</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-600 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-600 uppercase tracking-wider">Email</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-600 uppercase tracking-wider">Company</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-600 uppercase tracking-wider text-right">Actions</th>
+                <th className="px-4 lg:px-6 py-4 text-xs font-bold text-slate-600 uppercase tracking-wider">Name</th>
+                <th className="px-4 lg:px-6 py-4 text-xs font-bold text-slate-600 uppercase tracking-wider">Status</th>
+                <th className="px-4 lg:px-6 py-4 text-xs font-bold text-slate-600 uppercase tracking-wider">Email</th>
+                <th className="px-4 lg:px-6 py-4 text-xs font-bold text-slate-600 uppercase tracking-wider">Company</th>
+                <th className="px-4 lg:px-6 py-4 text-xs font-bold text-slate-600 uppercase tracking-wider text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -194,25 +200,25 @@ const DashboardPage = () => {
                 leads.map((lead) => (
                   <tr key={lead.id} className="hover:bg-slate-50 transition-colors">
                     {/* Lead Name */}
-                    <td className="px-6 py-4">
+                    <td className="px-4 lg:px-6 py-4">
                       <div className="font-semibold text-slate-900">{lead.firstName} {lead.lastName}</div>
                     </td>
 
                     {/* Lead Status Badge */}
-                    <td className="px-6 py-4">
+                    <td className="px-4 lg:px-6 py-4">
                       <span className={`px-3 py-1.5 rounded-full text-xs font-bold border-2 ${getStatusStyle(lead.status)}`}>
                         {lead.status}
                       </span>
                     </td>
 
                     {/* Lead Email */}
-                    <td className="px-6 py-4 text-slate-600 text-sm">{lead.email}</td>
+                    <td className="px-4 lg:px-6 py-4 text-slate-600 text-sm">{lead.email}</td>
 
                     {/* Lead Company */}
-                    <td className="px-6 py-4 text-slate-600 text-sm">{lead.organization || '-'}</td>
+                    <td className="px-4 lg:px-6 py-4 text-slate-600 text-sm">{lead.organization || '-'}</td>
 
                     {/* Action Buttons */}
-                    <td className="px-6 py-4 text-right">
+                    <td className="px-4 lg:px-6 py-4 text-right">
                       <div className="flex justify-end space-x-2">
                         {/* Edit Button */}
                         <Link

@@ -14,10 +14,10 @@ const SettingsPage = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="max-w-4xl mx-auto">
       {/* Page Header */}
       <div className="mb-6">
-        <h1 className="text-3xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+        <h1 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
           Account Settings
         </h1>
         <p className="text-slate-600 mt-1">Manage your profile and account information</p>
@@ -28,7 +28,7 @@ const SettingsPage = () => {
         {/* Header Banner with gradient */}
         <div className="h-32 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 relative">
           {/* Profile Avatar */}
-          <div className="absolute -bottom-14 left-8">
+          <div className="absolute -bottom-14 left-4 sm:left-8">
             <div className="w-28 h-28 bg-white rounded-2xl p-1.5 shadow-xl">
               <div className="w-full h-full bg-gradient-to-br from-indigo-100 to-purple-100 rounded-xl flex items-center justify-center text-indigo-600">
                 <User size={48} strokeWidth={2} />
@@ -38,11 +38,11 @@ const SettingsPage = () => {
         </div>
 
         {/* Profile Content */}
-        <div className="pt-20 pb-8 px-8">
+        <div className="pt-20 pb-6 px-4 sm:pb-8 sm:px-8">
           {/* User Name and Status */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
             <div>
-              <h2 className="text-3xl font-bold text-slate-900">{user?.name || 'User'}</h2>
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 break-words">{user?.name || 'User'}</h2>
               <p className="text-slate-500 font-medium mt-1">{formatRole(user?.role)}</p>
             </div>
 
@@ -92,7 +92,7 @@ const SettingsPage = () => {
           </div>
 
           {/* Additional Information */}
-          <div className="mt-8 p-6 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl border-2 border-indigo-100">
+          <div className="mt-8 p-4 sm:p-6 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl border-2 border-indigo-100">
             <h3 className="text-sm font-bold text-indigo-900 mb-2">Account Information</h3>
             <p className="text-sm text-indigo-700">
               Your account is fully active and configured. Contact your administrator if you need to update your role or permissions.

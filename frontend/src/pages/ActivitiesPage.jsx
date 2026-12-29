@@ -1,16 +1,11 @@
 import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { useGetLeadsQuery } from '../features/leads/leadsApiSlice';
+import { useAllLeads } from '../features/leads/leadsApiSlice';
 import ActivityTimeline from '../components/ActivityTimeline';
 import { MessageSquare, Loader2, Users } from 'lucide-react';
 
 const ActivitiesPage = () => {
-    // Fetch ALL leads data (without pagination limit)
-    // Using a large limit to get all leads at once
-    const { data, isLoading } = useGetLeadsQuery({
-        page: 1,
-        limit: 1000 // Large limit to get all leads
-    });
+    const { data, isLoading } = useAllLeads();
 
     // State to track which lead's activities to display
     const { id } = useParams();
@@ -38,33 +33,33 @@ const ActivitiesPage = () => {
         <div className="space-y-6">
             {/* Page Header */}
             <div>
-                <h1 className="text-3xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                <h1 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
                     Activities
                 </h1>
                 <p className="text-slate-600 mt-1">View and track all lead activities and interactions</p>
             </div>
 
             {/* Main Content - responsive layout */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100vh-12rem)]">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:h-[calc(100vh-14.5rem)] lg:min-h-[560px]">
 
                 {/* Left Side: List of Leads - responsive */}
-                <div className="lg:col-span-1 bg-white rounded-2xl shadow-lg border-2 border-slate-200 flex flex-col overflow-hidden">
+                <div className="lg:col-span-1 min-w-0 min-h-0 bg-white rounded-2xl shadow-lg border-2 border-slate-200 flex flex-col overflow-hidden">
                     {/* Header */}
-                    <div className="p-5 border-b-2 border-slate-200 bg-gradient-to-r from-slate-50 to-slate-100">
-                        <div className="flex items-center justify-between">
+                    <div className="p-4 sm:p-5 border-b-2 border-slate-200 bg-gradient-to-r from-slate-50 to-slate-100">
+                        <div className="flex items-center justify-between gap-3">
                             <div>
                                 <h2 className="font-bold text-slate-800 text-lg">Select a Lead</h2>
                                 <p className="text-xs text-slate-600 mt-1">View timeline for specific lead</p>
                             </div>
                             {/* Lead count badge */}
-                            <div className="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold border-2 border-indigo-200">
+                            <div className="shrink-0 px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold border-2 border-indigo-200">
                                 {leads.length} {leads.length === 1 ? 'Lead' : 'Leads'}
                             </div>
                         </div>
                     </div>
 
                     {/* Leads List - scrollable */}
-                    <div className="flex-1 overflow-y-auto p-3 space-y-2">
+                    <div className="flex-1 min-h-0 max-h-64 lg:max-h-none overflow-y-auto p-3 space-y-2">
                         {leads.length === 0 ? (
                             // Empty state
                             <div className="flex flex-col items-center justify-center h-full text-slate-400 p-6">
@@ -78,13 +73,13 @@ const ActivitiesPage = () => {
                                 <div
                                     key={lead.id}
                                     onClick={() => setSelectedLeadId(lead.id)}
-                                    className={`p-4 rounded-xl cursor-pointer flex items-center gap-3 transition-all duration-200 ${selectedLeadId === lead.id
+                                    className={`p-3 sm:p-4 rounded-xl cursor-pointer flex items-center gap-3 transition-all duration-200 ${selectedLeadId === lead.id
                                         ? 'bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-300 shadow-md'
                                         : 'hover:bg-slate-50 border-2 border-transparent hover:border-slate-200'
                                         }`}
                                 >
                                     {/* Lead Avatar */}
-                                    <div className={`h-11 w-11 rounded-full flex items-center justify-center text-sm font-bold shadow-sm ${selectedLeadId === lead.id
+                                    <div className={`h-11 w-11 shrink-0 rounded-full flex items-center justify-center text-sm font-bold shadow-sm ${selectedLeadId === lead.id
                                         ? 'bg-gradient-to-br from-indigo-500 to-purple-600 text-white'
                                         : 'bg-slate-200 text-slate-600'
                                         }`}>
@@ -108,11 +103,11 @@ const ActivitiesPage = () => {
                 </div>
 
                 {/* Right Side: Activity Timeline - responsive */}
-                <div className="lg:col-span-2 bg-white rounded-2xl shadow-lg border-2 border-slate-200 overflow-hidden flex flex-col">
+                <div className="lg:col-span-2 min-w-0 min-h-0 bg-white rounded-2xl shadow-lg border-2 border-slate-200 overflow-hidden flex flex-col">
                     {selectedLeadId ? (
                         // Show activity timeline for selected lead
-                        <div className="flex-1 overflow-y-auto">
-                            <ActivityTimeline leadId={selectedLeadId} />
+                        <div className="flex-1 min-h-0">
+                            <ActivityTimeline key={selectedLeadId} leadId={selectedLeadId} fill />
                         </div>
                     ) : (
                         // Empty state when no lead is selected

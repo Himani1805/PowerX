@@ -1,6 +1,6 @@
 import React from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useGetLeadByIdQuery } from '../features/leads/leadsApiSlice';
+import { useLead } from '../features/leads/leadsApiSlice';
 import ActivityTimeline from '../components/ActivityTimeline';
 import {
     ArrowLeft,
@@ -19,11 +19,7 @@ const ViewLeadPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
 
-    // Fetch lead data
-    const { data, isLoading } = useGetLeadByIdQuery(id);
-
-    // Extract lead from API response
-    const lead = data?.data?.lead || data?.data;
+    const { lead, isLoading } = useLead(id);
 
     // Get status badge styling
     const getStatusStyle = (status) => {
@@ -67,7 +63,7 @@ const ViewLeadPage = () => {
     }
 
     return (
-        <div className="max-w-7xl mx-auto space-y-6 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto space-y-6">
             {/* Page Header - responsive */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 {/* Back button */}
@@ -93,10 +89,10 @@ const ViewLeadPage = () => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
                 {/* Left Column: Lead Details (Read-Only) */}
-                <div className="lg:col-span-2">
+                <div className="lg:col-span-2 min-w-0">
                     <div className="bg-white rounded-2xl border-2 border-slate-200 shadow-lg overflow-hidden">
                         {/* Header */}
-                        <div className="p-6 border-b-2 border-slate-200 bg-gradient-to-r from-slate-50 to-slate-100">
+                        <div className="p-4 sm:p-6 border-b-2 border-slate-200 bg-gradient-to-r from-slate-50 to-slate-100">
                             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                                 <h2 className="text-xl font-bold text-slate-800 flex items-center">
                                     <Briefcase size={22} className="mr-2 text-indigo-600" />
@@ -110,7 +106,7 @@ const ViewLeadPage = () => {
                         </div>
 
                         {/* Lead Details Grid - Read Only */}
-                        <div className="p-6 space-y-6">
+                        <div className="p-4 sm:p-6 space-y-6">
 
                             {/* Name Section */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -120,8 +116,8 @@ const ViewLeadPage = () => {
                                         First Name
                                     </label>
                                     <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl border-2 border-slate-200">
-                                        <User className="text-slate-400" size={20} />
-                                        <span className="text-slate-900 font-semibold">{lead.firstName || '-'}</span>
+                                        <User className="text-slate-400 shrink-0" size={20} />
+                                        <span className="text-slate-900 font-semibold min-w-0 break-words">{lead.firstName || '-'}</span>
                                     </div>
                                 </div>
 
@@ -131,8 +127,8 @@ const ViewLeadPage = () => {
                                         Last Name
                                     </label>
                                     <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl border-2 border-slate-200">
-                                        <User className="text-slate-400" size={20} />
-                                        <span className="text-slate-900 font-semibold">{lead.lastName || '-'}</span>
+                                        <User className="text-slate-400 shrink-0" size={20} />
+                                        <span className="text-slate-900 font-semibold min-w-0 break-words">{lead.lastName || '-'}</span>
                                     </div>
                                 </div>
                             </div>
@@ -145,8 +141,8 @@ const ViewLeadPage = () => {
                                         Email Address
                                     </label>
                                     <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl border-2 border-slate-200">
-                                        <Mail className="text-slate-400" size={20} />
-                                        <span className="text-slate-900 font-semibold truncate">{lead.email || '-'}</span>
+                                        <Mail className="text-slate-400 shrink-0" size={20} />
+                                        <span className="text-slate-900 font-semibold min-w-0 break-all">{lead.email || '-'}</span>
                                     </div>
                                 </div>
 
@@ -156,8 +152,8 @@ const ViewLeadPage = () => {
                                         Phone Number
                                     </label>
                                     <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl border-2 border-slate-200">
-                                        <Phone className="text-slate-400" size={20} />
-                                        <span className="text-slate-900 font-semibold">{lead.phone || '-'}</span>
+                                        <Phone className="text-slate-400 shrink-0" size={20} />
+                                        <span className="text-slate-900 font-semibold min-w-0 break-words">{lead.phone || '-'}</span>
                                     </div>
                                 </div>
                             </div>
@@ -170,8 +166,8 @@ const ViewLeadPage = () => {
                                         Company / Organization
                                     </label>
                                     <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl border-2 border-slate-200">
-                                        <Building2 className="text-slate-400" size={20} />
-                                        <span className="text-slate-900 font-semibold">{lead.organization || '-'}</span>
+                                        <Building2 className="text-slate-400 shrink-0" size={20} />
+                                        <span className="text-slate-900 font-semibold min-w-0 break-words">{lead.organization || '-'}</span>
                                     </div>
                                 </div>
 
@@ -181,10 +177,10 @@ const ViewLeadPage = () => {
                                         Lead Owner
                                     </label>
                                     <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl border-2 border-slate-200">
-                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center text-sm font-bold shadow-sm">
+                                        <div className="w-8 h-8 shrink-0 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center text-sm font-bold shadow-sm">
                                             {lead.owner?.name?.charAt(0).toUpperCase() || 'U'}
                                         </div>
-                                        <span className="text-slate-900 font-semibold">{lead.owner?.name || 'Unknown'}</span>
+                                        <span className="text-slate-900 font-semibold min-w-0 break-words">{lead.owner?.name || 'Unknown'}</span>
                                     </div>
                                 </div>
                             </div>
@@ -196,8 +192,8 @@ const ViewLeadPage = () => {
                                         Created On
                                     </label>
                                     <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl border-2 border-slate-200">
-                                        <Calendar className="text-slate-400" size={20} />
-                                        <span className="text-slate-900 font-semibold">
+                                        <Calendar className="text-slate-400 shrink-0" size={20} />
+                                        <span className="text-slate-900 font-semibold min-w-0 break-words">
                                             {new Date(lead.createdAt).toLocaleDateString('en-US', {
                                                 year: 'numeric',
                                                 month: 'long',
@@ -215,7 +211,7 @@ const ViewLeadPage = () => {
                 </div>
 
                 {/* Right Column: Activity Timeline - responsive */}
-                <div className="lg:col-span-1">
+                <div className="lg:col-span-1 min-w-0">
                     <ActivityTimeline leadId={id} />
                 </div>
 

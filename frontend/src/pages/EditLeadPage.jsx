@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
 import {
-    useGetLeadByIdQuery,
+    useLead,
     useUpdateLeadMutation,
     useDeleteLeadMutation
 } from '../features/leads/leadsApiSlice';
@@ -33,7 +33,7 @@ const EditLeadPage = () => {
     const canDelete = ['ADMIN', 'MANAGER'].includes(currentUser?.role);
 
     // API Hooks for fetching and updating lead data
-    const { data, isLoading } = useGetLeadByIdQuery(id);
+    const { lead, isLoading } = useLead(id);
     const [updateLead, { isLoading: isUpdating }] = useUpdateLeadMutation();
     const [deleteLead, { isLoading: isDeleting }] = useDeleteLeadMutation();
 
@@ -48,13 +48,11 @@ const EditLeadPage = () => {
     });
 
     // Populate form with lead data when it loads
-    const [loadedData, setLoadedData] = useState(null);
-    // Handle different API response structures
-    const lead = data?.data?.lead || data?.data;
+    const [loadedLead, setLoadedLead] = useState(null);
 
-    if (lead && data !== loadedData) {
+    if (lead && lead !== loadedLead) {
         const { firstName, lastName, email, phone, organization, status } = lead;
-        setLoadedData(data);
+        setLoadedLead(lead);
         setFormData({
             firstName: firstName || '',
             lastName: lastName || '',
@@ -84,10 +82,10 @@ const EditLeadPage = () => {
     // Handle lead deletion with confirmation
     const handleDelete = async () => {
         if (window.confirm('Delete this lead permanently? This cannot be undone.')) {
+            navigate('/leads');
             try {
                 await deleteLead(id).unwrap();
                 toast.success('Lead deleted successfully!');
-                navigate('/leads');
             } catch (err) {
                 toast.error(err.data?.message || 'Failed to delete lead');
             }
@@ -118,7 +116,7 @@ const EditLeadPage = () => {
         );
     }
 
-    if (!data?.data) {
+    if (!lead && !isDeleting) {
         return (
             <div className="flex h-96 items-center justify-center">
                 <div className="text-center">
@@ -132,7 +130,7 @@ const EditLeadPage = () => {
     }
 
     return (
-        <div className="max-w-7xl mx-auto space-y-6 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto space-y-6">
             {/* Page Header - responsive */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 {/* Back button */}
@@ -163,10 +161,10 @@ const EditLeadPage = () => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
                 {/* Left Column: Lead Details Form */}
-                <div className="lg:col-span-2">
+                <div className="lg:col-span-2 min-w-0">
                     <div className="bg-white rounded-2xl border-2 border-slate-200 shadow-lg overflow-hidden">
                         {/* Form Header */}
-                        <div className="p-6 border-b-2 border-slate-200 bg-gradient-to-r from-slate-50 to-slate-100">
+                        <div className="p-4 sm:p-6 border-b-2 border-slate-200 bg-gradient-to-r from-slate-50 to-slate-100">
                             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                                 <h2 className="text-xl font-bold text-slate-800 flex items-center">
                                     <Briefcase size={22} className="mr-2 text-indigo-600" />
@@ -180,7 +178,7 @@ const EditLeadPage = () => {
                         </div>
 
                         {/* Form */}
-                        <form onSubmit={handleUpdate} className="p-6 space-y-6">
+                        <form onSubmit={handleUpdate} className="p-4 sm:p-6 space-y-6">
                             {/* Name fields - responsive grid */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 {/* First Name */}
@@ -324,7 +322,7 @@ const EditLeadPage = () => {
                 </div>
 
                 {/* Right Column: Activity Timeline - responsive */}
-                <div className="lg:col-span-1">
+                <div className="lg:col-span-1 min-w-0">
                     <ActivityTimeline leadId={id} />
                 </div>
 

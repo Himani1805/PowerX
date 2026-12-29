@@ -8,6 +8,8 @@ import authRoutes from './routes/auth.routes.js';
 import leadRoutes from './routes/lead.routes.js';
 import activityRoutes from './routes/activity.routes.js';
 import dashboardRoutes from './routes/dashboard.routes.js';
+import { getAllActivities } from './controllers/activity.controller.js';
+import { authenticate, authorize } from './middleware/auth.middleware.js';
 import { errorHandler } from './middleware/error.middleware.js';
 import { allowedOrigins } from './utils/origins.js';
 import AppError from './utils/AppError.js';
@@ -21,6 +23,7 @@ app.use(cors({
   origin: allowedOrigins,
   methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
   credentials: true,
+  maxAge: 7200,
   optionsSuccessStatus: 200,
 }));
 
@@ -59,6 +62,7 @@ app.get('/', (req, res) => {
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/leads', leadRoutes);
 app.use('/api/v1/leads/:leadId/activities', activityRoutes);
+app.get('/api/v1/activities', authenticate, authorize(['ADMIN', 'MANAGER', 'SALES_EXECUTIVE']), getAllActivities);
 app.use('/api/v1/dashboard', dashboardRoutes);
 
 app.use((req, res, next) => {

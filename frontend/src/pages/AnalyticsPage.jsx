@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BarChart,
   Bar,
@@ -12,7 +12,7 @@ import {
   Cell,
   Legend
 } from 'recharts';
-import { useGetLeadStatusStatsQuery, useGetLeadOwnerStatsQuery } from '../features/analytics/analyticsApiSlice';
+import { useAllLeads } from '../features/leads/leadsApiSlice';
 import { BarChart2, PieChart as PieChartIcon, RefreshCw, Loader2, TrendingUp } from 'lucide-react';
 
 // Color palette for charts - expanded for more variety
@@ -29,29 +29,39 @@ const COLORS = [
   '#a855f7', // Violet
 ];
 
+const useIsNarrow = () => {
+  const query = '(max-width: 639px)';
+  const [isNarrow, setIsNarrow] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const onChange = (e) => setIsNarrow(e.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+  return isNarrow;
+};
+
 const AnalyticsPage = () => {
-  // Fetch analytics data from API
-  const {
-    data: statusData,
-    isLoading: statusLoading,
-    isError: statusError,
-    refetch: refetchStatus
-  } = useGetLeadStatusStatsQuery();
+  const isNarrow = useIsNarrow();
+  const { data, isLoading, isFetching, isError: statusError, refetch: refreshAll } = useAllLeads();
+  const leads = data?.data || [];
 
-  const {
-    data: ownerData,
-    isLoading: ownerLoading,
-    refetch: refetchOwner
-  } = useGetLeadOwnerStatsQuery();
+  // Aggregate the cached leads for both charts
+  const statsByStatus = ['NEW', 'CONTACTED', 'QUALIFIED', 'LOST', 'WON']
+    .map((status) => ({ status, count: leads.filter((lead) => lead.status === status).length }))
+    .filter((item) => item.count > 0);
 
-  const refreshAll = () => {
-    refetchStatus();
-    refetchOwner();
-  };
-
-  // Extract data from API responses
-  const statsByStatus = statusData?.data || [];
-  const rawStatsByOwner = ownerData?.data || [];
+  const owners = new Map();
+  for (const lead of leads) {
+    const entry = owners.get(lead.ownerId) || {
+      ownerId: lead.ownerId,
+      ownerName: lead.owner?.name || 'Unknown User',
+      count: 0,
+    };
+    entry.count += 1;
+    owners.set(lead.ownerId, entry);
+  }
+  const rawStatsByOwner = [...owners.values()].sort((a, b) => a.ownerId - b.ownerId);
 
   // Process owner stats to limit pie chart segments
   // Show top 8 owners, group the rest as "Others"
@@ -78,7 +88,7 @@ const AnalyticsPage = () => {
   }
 
   // Loading state
-  if (statusLoading || ownerLoading) {
+  if (isLoading) {
     return (
       <div className="flex h-96 items-center justify-center">
         <div className="flex flex-col items-center space-y-4">
@@ -110,7 +120,7 @@ const AnalyticsPage = () => {
       {/* Page Header - responsive */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+          <h1 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
             Analytics Dashboard
           </h1>
           <p className="text-slate-600 mt-1">Performance metrics and lead distribution insights</p>
@@ -122,7 +132,7 @@ const AnalyticsPage = () => {
           className="flex items-center px-4 py-2.5 bg-white border-2 border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-indigo-600 hover:border-indigo-200 transition-all font-medium shadow-sm"
           title="Refresh Data"
         >
-          <RefreshCw size={18} className="mr-2" />
+          <RefreshCw size={18} className={`mr-2 ${isFetching ? 'animate-spin' : ''}`} />
           Refresh
         </button>
       </div>
@@ -131,7 +141,7 @@ const AnalyticsPage = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         {/* Chart 1: Leads by Status (Bar Chart) */}
-        <div className="bg-white p-6 rounded-2xl border-2 border-slate-200 shadow-lg">
+        <div className="min-w-0 bg-white p-4 sm:p-6 rounded-2xl border-2 border-slate-200 shadow-lg">
           {/* Chart Header */}
           <div className="flex items-center justify-between mb-6 pb-4 border-b-2 border-slate-100">
             <h2 className="text-lg font-bold text-slate-800 flex items-center">
@@ -154,13 +164,18 @@ const AnalyticsPage = () => {
                   dataKey="status"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: '#64748b', fontSize: 12, fontWeight: 600 }}
+                  interval={0}
+                  angle={isNarrow ? -40 : 0}
+                  textAnchor={isNarrow ? 'end' : 'middle'}
+                  height={isNarrow ? 60 : 30}
+                  tick={{ fill: '#64748b', fontSize: isNarrow ? 10 : 12, fontWeight: 600 }}
                 />
                 <YAxis
                   axisLine={false}
                   tickLine={false}
                   tick={{ fill: '#64748b', fontSize: 12 }}
                   allowDecimals={false}
+                  width={isNarrow ? 40 : 60}
                 />
                 <Tooltip
                   cursor={{ fill: '#f1f5f9' }}
@@ -176,7 +191,7 @@ const AnalyticsPage = () => {
                   name="Leads"
                   fill="url(#colorGradient)"
                   radius={[8, 8, 0, 0]}
-                  barSize={50}
+                  maxBarSize={50}
                 />
                 <defs>
                   <linearGradient id="colorGradient" x1="0" y1="0" x2="0" y2="1">
@@ -190,7 +205,7 @@ const AnalyticsPage = () => {
         </div>
 
         {/* Chart 2: Leads by Owner (Pie Chart) */}
-        <div className="bg-white p-6 rounded-2xl border-2 border-slate-200 shadow-lg">
+        <div className="min-w-0 bg-white p-4 sm:p-6 rounded-2xl border-2 border-slate-200 shadow-lg">
           {/* Chart Header */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 pb-4 border-b-2 border-slate-100 gap-3">
             <h2 className="text-lg font-bold text-slate-800 flex items-center">
@@ -216,8 +231,8 @@ const AnalyticsPage = () => {
                     data={statsByOwner}
                     cx="50%"
                     cy="50%"
-                    innerRadius={60}
-                    outerRadius={100}
+                    innerRadius="45%"
+                    outerRadius="75%"
                     paddingAngle={5}
                     dataKey="count"
                     nameKey="ownerName"

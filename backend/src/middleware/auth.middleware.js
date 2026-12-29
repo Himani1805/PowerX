@@ -1,5 +1,4 @@
 import jwt from 'jsonwebtoken';
-import prisma from '../utils/prisma.js';
 
 /**
  * 1. authenticate - Validates JWT token and attaches user data to req.user.
@@ -7,7 +6,7 @@ import prisma from '../utils/prisma.js';
  * @param {object} res - Express response object
  * @param {function} next - Next middleware function
  */
-export const authenticate = async (req, res, next) => {
+export const authenticate = (req, res, next) => {
   // Extract token from Authorization header in "Bearer TOKEN_STRING" format.
   let token;
   if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
@@ -33,28 +32,13 @@ export const authenticate = async (req, res, next) => {
 
     // C. On success, attach user data to req.user
     req.user = decoded; 
+    next();
   } catch (error) {
     // D. If token invalid/expired, return 401 Unauthorized.
     console.error('JWT Token Verification Error:', error.message);
     return res.status(401).json({
       message: 'Your session has expired. Please log in again.',
     });
-  }
-
-  try {
-    const user = await prisma.user.findUnique({
-      where: { id: req.user.id },
-      select: { id: true, role: true },
-    });
-    if (!user) {
-      return res.status(401).json({
-        message: 'Your session has expired. Please log in again.',
-      });
-    }
-    req.user.role = user.role;
-    next();
-  } catch (error) {
-    next(error);
   }
 };
 

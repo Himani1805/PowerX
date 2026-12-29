@@ -1,0 +1,15 @@
+name: Keep backend awake
+
+on:
+  schedule:
+    # Render's free tier sleeps after 15 minutes without traffic
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping PowerX API
+        run: curl -fsS --retry 3 --retry-all-errors --max-time 60 https://powerx-v3pk.onrender.com/ > /dev/null

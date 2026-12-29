@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { useGetLeadsQuery, useDeleteLeadMutation } from '../features/leads/leadsApiSlice';
+import { useAllLeads, useDeleteLeadMutation } from '../features/leads/leadsApiSlice';
 import { selectCurrentUser } from '../features/auth/authSlice';
-import { useDebounce } from 'use-debounce';
 import {
     Plus,
     Search,
@@ -23,35 +22,33 @@ const LeadsPage = () => {
 
     // State management for search, filters, and pagination
     const [searchQuery, setSearchQuery] = useState('');
-    const [debouncedSearch] = useDebounce(searchQuery, 500); // Debounce search to avoid too many API calls
     const [statusFilter, setStatusFilter] = useState('ALL');
-    const [page, setPage] = useState(1);
+    const [requestedPage, setPage] = useState(1);
     const limit = 10; // Number of leads per page
 
     // Check if user has permission to delete leads (Admin and Manager only)
     const isManagerOrAdmin = ['ADMIN', 'MANAGER'].includes(user?.role);
 
-    // Build query parameters for API call
-    const queryParams = {
-        page,
-        limit,
-        status: statusFilter !== 'ALL' ? statusFilter : undefined,
-        search: debouncedSearch || undefined,
-    };
-
-    // Fetch leads data with real-time updates
-    const { data, isLoading, isError, error } = useGetLeadsQuery(queryParams, {
-        refetchOnMountOrArgChange: true,
-        refetchOnFocus: true,
-        refetchOnReconnect: true,
-    });
+    const { data, isLoading, isError, error } = useAllLeads();
 
     // RTK Query mutation for deleting leads
     const [deleteLead] = useDeleteLeadMutation();
 
-    // Extract leads and pagination data from API response
-    const leads = data?.data || [];
-    const pagination = data?.pagination || { page: 1, totalPages: 1, total: 0 };
+    // Search, filter and paginate the cached list locally
+    const filteredLeads = useMemo(() => {
+        const term = searchQuery.trim().toLowerCase();
+        return (data?.data || []).filter((lead) => {
+            if (statusFilter !== 'ALL' && lead.status !== statusFilter) return false;
+            if (!term) return true;
+            return [`${lead.firstName} ${lead.lastName}`, lead.email, lead.organization, lead.phone]
+                .some((value) => value?.toLowerCase().includes(term));
+        });
+    }, [data, searchQuery, statusFilter]);
+
+    const totalPages = Math.max(Math.ceil(filteredLeads.length / limit), 1);
+    const page = Math.min(requestedPage, totalPages);
+    const pagination = { page, totalPages, total: filteredLeads.length };
+    const leads = filteredLeads.slice((page - 1) * limit, page * limit);
 
     // Handle lead deletion with confirmation
     const handleDelete = async (e, id) => {
@@ -107,7 +104,7 @@ const LeadsPage = () => {
             {/* Page Header - responsive layout */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                    <h1 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
                         Leads
                     </h1>
                     <p className="text-slate-600 mt-1">Manage your pipeline and sales opportunities</p>
@@ -159,7 +156,40 @@ const LeadsPage = () => {
 
             {/* Leads Table - responsive with horizontal scroll on mobile */}
             <div className="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
-                <div className="overflow-x-auto">
+                {/* Mobile list */}
+                <div className="md:hidden divide-y divide-slate-100">
+                    {leads.length > 0 ? leads.map((lead) => (
+                        <div key={lead.id} onClick={() => navigate(`/leads/${lead.id}`)} className="p-4 space-y-3 cursor-pointer">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <p className="font-semibold text-slate-900 truncate">{lead.firstName} {lead.lastName}</p>
+                                    <p className="text-sm text-slate-600 truncate">{lead.email}</p>
+                                    <p className="text-xs text-slate-500 truncate">{lead.organization || 'N/A'} · {lead.owner?.name || 'Unknown'}</p>
+                                </div>
+                                <span className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-bold border-2 ${getStatusStyle(lead.status)}`}>
+                                    {lead.status}
+                                </span>
+                            </div>
+                            <div className="flex justify-end gap-2">
+                                <Link to={`/leads/${lead.id}`} onClick={(e) => e.stopPropagation()} title="View Lead" className="p-2.5 rounded-lg bg-slate-100 text-slate-700">
+                                    <Eye size={16} />
+                                </Link>
+                                <Link to={`/leads/${lead.id}/edit`} onClick={(e) => e.stopPropagation()} title="Edit Lead" className="p-2.5 rounded-lg bg-indigo-100 text-indigo-600">
+                                    <Edit2 size={16} />
+                                </Link>
+                                {isManagerOrAdmin && (
+                                    <button onClick={(e) => handleDelete(e, lead.id)} title="Delete Lead" className="p-2.5 rounded-lg bg-red-100 text-red-600">
+                                        <Trash2 size={16} />
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    )) : (
+                        <p className="p-8 text-center text-slate-500">No leads found</p>
+                    )}
+                </div>
+
+                <div className="hidden md:block overflow-x-auto">
                     <table className="w-full text-left border-collapse min-w-[800px]">
                         <thead>
                             <tr className="bg-slate-50 border-b-2 border-slate-200">
@@ -284,19 +314,19 @@ const LeadsPage = () => {
                         {/* Pagination buttons */}
                         <div className="flex gap-2">
                             <button
-                                onClick={() => setPage(p => Math.max(1, p - 1))}
+                                onClick={() => setPage(Math.max(1, page - 1))}
                                 disabled={page === 1}
-                                className="px-4 py-2 border-2 border-slate-300 rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-100 transition-all"
+                                className="px-3 sm:px-4 py-2 border-2 border-slate-300 rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-100 transition-all"
                             >
                                 Previous
                             </button>
-                            <span className="px-4 py-2 text-sm font-bold text-slate-700 bg-white border-2 border-slate-300 rounded-lg">
+                            <span className="px-2 sm:px-4 py-2 whitespace-nowrap text-sm font-bold text-slate-700 bg-white border-2 border-slate-300 rounded-lg">
                                 Page {page} of {pagination.totalPages}
                             </span>
                             <button
-                                onClick={() => setPage(p => Math.min(pagination.totalPages, p + 1))}
+                                onClick={() => setPage(Math.min(pagination.totalPages, page + 1))}
                                 disabled={page >= pagination.totalPages}
-                                className="px-4 py-2 border-2 border-slate-300 rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-100 transition-all"
+                                className="px-3 sm:px-4 py-2 border-2 border-slate-300 rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-100 transition-all"
                             >
                                 Next
                             </button>

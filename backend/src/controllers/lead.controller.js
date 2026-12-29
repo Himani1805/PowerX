@@ -47,6 +47,7 @@ export const createLead = async (req, res, next) => {
                 status: 'NEW', // Default status
                 ownerId,
             },
+            include: { owner: { select: { name: true, role: true } } },
         });
 
         res.status(201).json({
@@ -97,18 +98,17 @@ export const getLeads = async (req, res, next) => {
         const skip = (pageNum - 1) * limitNum;
 
         // 4. Execute Query
-        const [leads, total] = await Promise.all([
-            prisma.lead.findMany({
-                where: filter,
-                include: {
-                    owner: { select: { name: true, role: true } }
-                },
-                orderBy: { createdAt: sort === 'asc' ? 'asc' : 'desc' },
-                skip: skip,
-                take: limitNum,
-            }),
-            prisma.lead.count({ where: filter })
-        ]);
+        const leads = await prisma.lead.findMany({
+            where: filter,
+            include: {
+                owner: { select: { name: true, role: true } }
+            },
+            orderBy: { createdAt: sort === 'asc' ? 'asc' : 'desc' },
+            skip: skip,
+            take: limitNum,
+        });
+        const isLastPage = leads.length < limitNum && (pageNum === 1 || leads.length > 0);
+        const total = isLastPage ? skip + leads.length : await prisma.lead.count({ where: filter });
 
         res.status(200).json({
             status: 'success',
@@ -204,15 +204,17 @@ export const updateLead = async (req, res, next) => {
         const updatedLead = await prisma.lead.update({
             where: { id },
             data: dataToUpdate,
+            include: { owner: { select: { name: true, role: true } } },
         });
 
         // 3. Check for Status Change and Trigger Email (NEW LOGIC)
+        let activity = null;
         if (status && status !== oldLead.status) {
             // Fetch user name for the activity log and email
-            const user = await prisma.user.findUnique({
-                where: { id: userId },
-                select: { name: true }
-            });
+            const [user, owner] = await Promise.all([
+                prisma.user.findUnique({ where: { id: userId }, select: { name: true } }),
+                prisma.user.findUnique({ where: { id: updatedLead.ownerId }, select: { email: true } }),
+            ]);
             const userName = user ? user.name : 'Unknown User';
 
             // 3a. Create Activity Log
@@ -226,6 +228,7 @@ export const updateLead = async (req, res, next) => {
                 },
                 include: { user: { select: { name: true, email: true } } }
             });
+            activity = newActivity;
 
             // 3b. Emit Socket Event
             if (global.io) {
@@ -237,10 +240,6 @@ export const updateLead = async (req, res, next) => {
             }
 
             // 3c. Notify the lead owner by email (non-blocking)
-            const owner = await prisma.user.findUnique({
-                where: { id: updatedLead.ownerId },
-                select: { email: true }
-            });
             if (owner && !isDemoAccount(owner.email)) sendLeadStatusUpdateEmail(
                 owner.email,
                 updatedLead.firstName,
@@ -255,6 +254,7 @@ export const updateLead = async (req, res, next) => {
         res.status(200).json({
             status: 'success',
             data: updatedLead,
+            activity,
         });
     } catch (error) {
         next(error);
@@ -270,13 +270,7 @@ export const deleteLead = async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
 
-        // Check if lead exists (optional, Prisma throws P2025 if not found, but good for explicit 404)
-        const lead = await prisma.lead.findUnique({ where: { id } });
-        if (!lead) {
-            return next(new AppError('Lead not found.', 404));
-        }
-
-        // Delete the lead
+        // Delete the lead (a missing lead surfaces as a 404 via P2025)
         // Note: Related activities are automatically deleted due to onDelete: Cascade in schema
         await prisma.lead.delete({
             where: { id },

@@ -69,7 +69,7 @@ const RegisterPage = () => {
       {/* Main registration card */}
       <div className="relative max-w-md w-full">
         {/* Glassmorphism card with backdrop blur */}
-        <div className="bg-white/95 backdrop-blur-xl p-10 rounded-2xl shadow-2xl border border-white/20 transform transition-all duration-300 hover:shadow-indigo-500/20 hover:scale-[1.01]">
+        <div className="bg-white/95 backdrop-blur-xl p-6 sm:p-10 rounded-2xl shadow-2xl border border-white/20 transform transition-all duration-300 hover:shadow-indigo-500/20 hover:scale-[1.01]">
 
           {/* Header section with icon and title */}
           <div className="text-center mb-8">

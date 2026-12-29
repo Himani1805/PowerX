@@ -8,6 +8,31 @@ const canAccessLead = (user, lead) =>
   user.role === 'ADMIN' || user.role === 'MANAGER' || lead.ownerId === user.id;
 
 /**
+ * @desc Get activities for every lead the user can access
+ * @route GET /api/v1/activities
+ * @access Private (All Roles)
+ */
+export const getAllActivities = async (req, res, next) => {
+  try {
+    const isManagerOrAdmin = req.user.role === 'ADMIN' || req.user.role === 'MANAGER';
+    const activities = await prisma.activity.findMany({
+      where: isManagerOrAdmin ? {} : { lead: { ownerId: req.user.id } },
+      include: { user: { select: { name: true, email: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 5000,
+    });
+
+    res.status(200).json({
+      status: 'success',
+      results: activities.length,
+      data: { activities },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * @desc Create a new activity for a specific lead
  * @route POST /api/v1/leads/:leadId/activities
  * @access Private (All Roles)
@@ -89,17 +114,10 @@ export const getActivitiesForLead = async (req, res, next) => {
   }
 
   try {
-    // Ensure the lead exists
-    const lead = await prisma.lead.findUnique({
-      where: { id: leadId },
-    });
-
-    if (!lead || !canAccessLead(req.user, lead)) {
-      return next(new AppError(`Lead with ID ${leadId} not found.`, 404));
-    }
-    
-    // Fetch all activities for the given lead ID using Prisma
-    const activities = await prisma.activity.findMany({
+    // Fetch the lead and its activities together to save a database round trip
+    const [lead, activities] = await Promise.all([
+      prisma.lead.findUnique({ where: { id: leadId }, select: { ownerId: true } }),
+      prisma.activity.findMany({
       where: { leadId },
       include: {
         user: { // include actor's name and email
@@ -113,7 +131,12 @@ export const getActivitiesForLead = async (req, res, next) => {
       orderBy: {
         createdAt: 'desc',
       },
-    });
+      }),
+    ]);
+
+    if (!lead || !canAccessLead(req.user, lead)) {
+      return next(new AppError(`Lead with ID ${leadId} not found.`, 404));
+    }
 
     res.status(200).json({
       status: 'success',

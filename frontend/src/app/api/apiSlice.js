@@ -28,5 +28,6 @@ export const apiSlice = createApi({
   reducerPath: "api",
   baseQuery,
   tagTypes: ["Leads", "User", "Activities"],
+  keepUnusedDataFor: 1800,
   endpoints: () => ({}),
 });
